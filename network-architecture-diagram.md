@@ -1,8 +1,10 @@
 # AWS Networking Infrastructure Diagram
 
+Current digram is based on terraform.tfvars.example.. enjoy - MV
+
 ## Architecture Overview
 
-```mermaid
+````mermaid
 graph TB
     Internet["🌐 Internet"]
 
@@ -10,15 +12,10 @@ graph TB
         subgraph "VPC (10.0.0.0/16)"
             IGW["🚪 Internet Gateway"]
 
-            subgraph "Availability Zone A"
-                PubSubA["📡 Public Subnet A<br/>10.0.1.0/24"]
-                PrivSubA["🔒 Private Subnet A<br/>10.0.10.0/24"]
+            subgraph "Availability Zone A (us-east-1a)"
+                PubSubA["📡 Public Subnet<br/>10.0.1.0/24"]
+                PrivSubA["🔒 Private Subnet<br/>10.0.10.0/24"]
                 NATGW["🔄 NAT Gateway"]
-            end
-
-            subgraph "Availability Zone B"
-                PubSubB["📡 Public Subnet B<br/>10.0.2.0/24"]
-                PrivSubB["🔒 Private Subnet B<br/>10.0.11.0/24"]
             end
 
             subgraph "Route Tables"
@@ -27,37 +24,30 @@ graph TB
             end
 
             subgraph "Security Groups"
-                DefSG["🛡️ Default VM Security Group<br/>SSH: 22<br/>HTTP: 80<br/>HTTPS: 443<br/>Outbound: All"]
+                DefSG["🛡️ Default VM Security Group<br/>SSH: 22 (EC2 Instance Connect)<br/>HTTP: 80<br/>HTTPS: 443<br/>Outbound: All"]
             end
         end
     end
 
     subgraph "Future VM Deployments"
-        VM1["💻 VM Instance 1<br/>(Private Subnet)"]
-        VM2["💻 VM Instance 2<br/>(Private Subnet)"]
+        VM1["💻 VM Instance<br/>(Private Subnet)"]
         LB["⚖️ Load Balancer<br/>(Public Subnet)"]
     end
 
     Internet --> IGW
     IGW --> PubSubA
-    IGW --> PubSubB
     PubSubA --> NATGW
     NATGW --> PrivSubA
-    NATGW --> PrivSubB
 
     PubRT --> IGW
     PrivRT --> NATGW
     PubSubA -.-> PubRT
-    PubSubB -.-> PubRT
     PrivSubA -.-> PrivRT
-    PrivSubB -.-> PrivRT
 
     VM1 --> PrivSubA
-    VM2 --> PrivSubB
     LB --> PubSubA
 
     VM1 -.-> DefSG
-    VM2 -.-> DefSG
     LB -.-> DefSG
 
     classDef publicSubnet fill:#e1f5fe,stroke:#01579b,stroke-width:2px
@@ -66,14 +56,12 @@ graph TB
     classDef vm fill:#fff3e0,stroke:#e65100,stroke-width:2px
     classDef security fill:#ffebee,stroke:#b71c1c,stroke-width:2px
 
-    class PubSubA,PubSubB publicSubnet
-    class PrivSubA,PrivSubB privateSubnet
+    class PubSubA publicSubnet
+    class PrivSubA privateSubnet
     class IGW,NATGW gateway
-    class VM1,VM2,LB vm
+    class VM1,LB vm
     class DefSG security
-```
-
-## Network Flow Diagram
+```## Network Flow Diagram
 
 ```mermaid
 sequenceDiagram
@@ -94,40 +82,62 @@ sequenceDiagram
     Internet->>IGW: 7. Inbound request
     IGW->>NAT: 8. Route to Load Balancer (Public Subnet)
     Note over NAT: Load Balancer forwards to VMs
-```
+````
 
 ## Subnet CIDR Allocation
 
-```mermaid
+````mermaid
 graph LR
     VPC["VPC: 10.0.0.0/16<br/>(65,536 IPs)"]
 
-    subgraph "Public Subnets"
-        PUB1["Public Subnet 1<br/>10.0.1.0/24<br/>(256 IPs)"]
-        PUB2["Public Subnet 2<br/>10.0.2.0/24<br/>(256 IPs)"]
+    subgraph "Current Deployment"
+        PUB1["Public Subnet<br/>10.0.1.0/24<br/>(256 IPs)<br/>us-east-1a"]
+        PRIV1["Private Subnet<br/>10.0.10.0/24<br/>(256 IPs)<br/>us-east-1a"]
     end
 
-    subgraph "Private Subnets"
-        PRIV1["Private Subnet 1<br/>10.0.10.0/24<br/>(256 IPs)"]
-        PRIV2["Private Subnet 2<br/>10.0.11.0/24<br/>(256 IPs)"]
-    end
-
-    subgraph "Reserved"
-        RES["Remaining Subnets<br/>Available for expansion"]
+    subgraph "Available for Expansion"
+        PUB2["Future Public Subnets<br/>10.0.2.0/24, 10.0.3.0/24, etc."]
+        PRIV2["Future Private Subnets<br/>10.0.11.0/24, 10.0.12.0/24, etc."]
+        RES["Many more subnets<br/>Available for growth"]
     end
 
     VPC --> PUB1
-    VPC --> PUB2
     VPC --> PRIV1
+    VPC --> PUB2
     VPC --> PRIV2
     VPC --> RES
-```
-
-## High Availability Setup
+```## Current Configuration (Cost-Optimized)
 
 ```mermaid
 graph TB
-    subgraph "Multi-AZ Deployment"
+    subgraph "Single-AZ Deployment (Cost-Optimized)"
+        subgraph "AZ-A (us-east-1a)"
+            PubA["Public Subnet<br/>10.0.1.0/24"]
+            PrivA["Private Subnet<br/>10.0.10.0/24"]
+            NATA["NAT Gateway<br/>(Single for cost savings)"]
+            VMA["VM Instances<br/>(All in one AZ)"]
+        end
+
+        ALB["Load Balancer<br/>(Can span multiple AZs when needed)"]
+    end
+
+    Internet --> ALB
+    ALB --> PubA
+    PubA --> NATA
+    NATA --> PrivA
+    VMA --> PrivA
+
+    classDef current fill:#c8e6c9,stroke:#2e7d32,stroke-width:3px
+    classDef costOptimized fill:#fff3c4,stroke:#f57f17,stroke-width:2px
+    class ALB,NATA current
+    class PubA,PrivA,VMA costOptimized
+````
+
+## Future High Availability Option
+
+```mermaid
+graph TB
+    subgraph "Multi-AZ Deployment (High Availability)"
         subgraph "AZ-A (us-east-1a)"
             PubA["Public Subnet A"]
             PrivA["Private Subnet A"]
@@ -156,24 +166,25 @@ graph TB
     VMB --> PrivB
 
     classDef ha fill:#c8e6c9,stroke:#2e7d32,stroke-width:3px
+    classDef future fill:#e1f5fe,stroke:#01579b,stroke-width:2px
     class ALB,NATA,NATB ha
+    class PubA,PubB,PrivA,PrivB,VMA,VMB future
 ```
 
 ## Cost Optimization Options
 
-```mermaid
+````mermaid
 graph LR
     subgraph "Cost Levels"
-        BASIC["💰 Basic Setup<br/>Single NAT Gateway<br/>~$45/month"]
-        HA["💰💰 High Availability<br/>Multiple NAT Gateways<br/>~$90/month"]
+        CURRENT["💰 Current Setup<br/>Single AZ + NAT Gateway<br/>~$45/month<br/>(Your Configuration)"]
+        HA["💰💰 High Availability<br/>Multi-AZ + Multiple NAT<br/>~$90/month<br/>(Future Option)"]
         MINIMAL["💲 Minimal Cost<br/>No NAT Gateway<br/>~$5/month<br/>(No private internet)"]
     end
 
-    BASIC --> |"Add redundancy"| HA
-    BASIC --> |"Remove NAT"| MINIMAL
-```
-
-## Security Zones
+    CURRENT --> |"Add redundancy"| HA
+    CURRENT --> |"Remove NAT"| MINIMAL
+    MINIMAL --> |"Add NAT back"| CURRENT
+```## Security Zones
 
 ```mermaid
 graph TB
@@ -209,7 +220,7 @@ graph TB
     NAT --> |"Outbound only"| WEB
     NAT --> |"Outbound only"| APP
     NAT --> |"Outbound only"| DB
-```
+````
 
 ## Legend
 
