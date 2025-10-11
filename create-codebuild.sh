@@ -129,8 +129,14 @@ aws codebuild create-project \
     --environment type=LINUX_CONTAINER,image=aws/codebuild/amazonlinux2-x86_64-standard:5.0,computeType=BUILD_GENERAL1_MEDIUM,privilegedMode=false,environmentVariables='[
         {"name":"TERRAFORM_ACTION","value":"apply","type":"PLAINTEXT"},
         {"name":"TF_VAR_aws_region","value":"'$AWS_REGION'","type":"PLAINTEXT"},
-        {"name":"TF_VAR_project_name","value":"networking-infra","type":"PLAINTEXT"},
-        {"name":"TF_VAR_environment","value":"dev","type":"PLAINTEXT"}
+        {"name":"TF_VAR_project_name","value":"mv-tf-infra-networking","type":"PLAINTEXT"},
+        {"name":"TF_VAR_environment","value":"dev","type":"PLAINTEXT"},
+        {"name":"TF_VAR_vpc_cidr","value":"10.0.0.0/16","type":"PLAINTEXT"},
+        {"name":"TF_VAR_public_subnet_count","value":"1","type":"PLAINTEXT"},
+        {"name":"TF_VAR_private_subnet_count","value":"1","type":"PLAINTEXT"},
+        {"name":"TF_VAR_enable_nat_gateway","value":"true","type":"PLAINTEXT"},
+        {"name":"TF_VAR_nat_gateway_count","value":"1","type":"PLAINTEXT"},
+        {"name":"TF_VAR_enable_flow_logs","value":"false","type":"PLAINTEXT"}
     ]' \
     --service-role "$CODEBUILD_ROLE_ARN" \
     --timeout-in-minutes=30 \
@@ -142,10 +148,11 @@ if [ $? -eq 0 ]; then
     echo ""
     echo "🌐 Network Infrastructure Configuration:"
     echo "   Region: $AWS_REGION"
+    echo "   Project: mv-tf-infra-networking"
     echo "   VPC CIDR: 10.0.0.0/16"
-    echo "   Public Subnets: 2"
-    echo "   Private Subnets: 2"
-    echo "   NAT Gateway: Enabled"
+    echo "   Public Subnets: 1 (cost-optimized)"
+    echo "   Private Subnets: 1 (cost-optimized)"
+    echo "   NAT Gateway: Enabled (1 gateway)"
     echo ""
     echo "📝 Next steps:"
     echo "1. 🌐 Go to AWS CodeBuild console to view your project"
