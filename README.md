@@ -1,0 +1,156 @@
+# AWS Networking Infrastructure with Terraform
+
+This Terraform configuration creates a complete AWS networking infrastructure that supports VM deployments with internet access.
+
+## Architecture Overview
+
+The infrastructure includes:
+
+- **VPC**: Virtual Private Cloud with DNS support
+- **Public Subnets**: For resources that need direct internet access (load balancers, bastion hosts)
+- **Private Subnets**: For VMs and application servers
+- **Internet Gateway**: Provides internet access to public subnets
+- **NAT Gateway**: Enables outbound internet access for private subnets
+- **Route Tables**: Properly configured routing for internet access
+- **Security Groups**: Default security group with basic rules for VMs
+- **VPC Flow Logs**: Optional network monitoring (disabled by default)
+
+## Network Topology
+
+```
+Internet
+    |
+Internet Gateway
+    |
+Public Subnets (with public IPs)
+    |
+NAT Gateway
+    |
+Private Subnets (VMs deployed here can access internet via NAT)
+```
+
+## Prerequisites
+
+1. **AWS CLI configured** with appropriate credentials
+2. **Terraform installed** (>= 1.0)
+3. **Appropriate AWS permissions** to create VPC, subnets, gateways, etc.
+
+## Quick Start
+
+1. **Clone or download** this configuration
+2. **Copy the example variables file**:
+   ```bash
+   cp terraform.tfvars.example terraform.tfvars
+   ```
+3. **Edit terraform.tfvars** with your specific requirements
+4. **Initialize Terraform**:
+   ```bash
+   terraform init
+   ```
+5. **Plan the deployment**:
+   ```bash
+   terraform plan
+   ```
+6. **Apply the configuration**:
+   ```bash
+   terraform apply
+   ```
+
+## Configuration Options
+
+### Required Customizations
+
+Edit `terraform.tfvars` and update:
+
+- `aws_region`: Your preferred AWS region
+- `project_name`: Your project name (used in resource naming)
+- `allowed_ssh_cidrs`: Your IP address for SSH access (for security)
+
+### Optional Customizations
+
+- `vpc_cidr`: VPC CIDR block (default: 10.0.0.0/16)
+- `public_subnet_count`: Number of public subnets (default: 2)
+- `private_subnet_count`: Number of private subnets (default: 2)
+- `enable_nat_gateway`: Enable NAT Gateway for private subnet internet access (default: true)
+- `nat_gateway_count`: Number of NAT Gateways for HA (default: 1)
+- `enable_flow_logs`: Enable VPC Flow Logs for monitoring (default: false)
+
+## Security Considerations
+
+1. **SSH Access**: By default, SSH (port 22) is open to all IPs. Update `allowed_ssh_cidrs` to restrict access to your IP addresses only.
+
+2. **Security Groups**: The default security group includes:
+
+   - SSH (port 22) - customize the allowed CIDRs
+   - HTTP (port 80) - open to all
+   - HTTPS (port 443) - open to all
+   - All outbound traffic - allowed
+
+3. **NAT Gateway**: Provides secure outbound internet access for private subnets without exposing VMs to inbound internet traffic.
+
+## Cost Optimization
+
+- **NAT Gateway**: Most expensive component (~$45/month per gateway). Set `enable_nat_gateway = false` if you don't need private subnet internet access.
+- **Single NAT Gateway**: Use `nat_gateway_count = 1` for cost savings (less HA).
+- **Flow Logs**: Additional CloudWatch charges. Keep `enable_flow_logs = false` unless needed.
+
+## VM Deployment
+
+After deploying this infrastructure, you can deploy VMs using the outputs:
+
+```hcl
+# Use these outputs in your VM configuration
+data "terraform_remote_state" "networking" {
+  backend = "local"  # or your backend configuration
+  config = {
+    path = "path/to/this/terraform.tfstate"
+  }
+}
+
+# Deploy VMs in private subnets
+resource "aws_instance" "app_server" {
+  subnet_id              = data.terraform_remote_state.networking.outputs.private_subnet_ids[0]
+  vpc_security_group_ids = [data.terraform_remote_state.networking.outputs.default_security_group_id]
+  # ... other VM configuration
+}
+```
+
+## Outputs
+
+After deployment, you'll get important information including:
+
+- VPC ID and CIDR
+- Subnet IDs (public and private)
+- Security Group ID
+- NAT Gateway IPs
+- All information needed for VM deployment
+
+## High Availability
+
+For production environments:
+
+- Use `public_subnet_count = 2` and `private_subnet_count = 2` (spans multiple AZs)
+- Set `nat_gateway_count = 2` for NAT Gateway redundancy
+- Consider using multiple regions for disaster recovery
+
+## Cleanup
+
+To destroy all resources:
+
+```bash
+terraform destroy
+```
+
+## Troubleshooting
+
+1. **Permission Errors**: Ensure your AWS credentials have VPC, EC2, and IAM permissions
+2. **CIDR Conflicts**: If you get CIDR conflicts, adjust the `vpc_cidr` variable
+3. **Region Issues**: Ensure your chosen region has at least 2 availability zones
+
+## Support
+
+For issues or questions about this configuration, check:
+
+- Terraform AWS Provider documentation
+- AWS VPC documentation
+- Your organization's cloud infrastructure guidelines

@@ -1,0 +1,130 @@
+version: 0.2
+
+env:
+  parameter-store:
+    # Optional: Store sensitive variables in Parameter Store
+    # These will override the environment variables below if they exist
+    TF_VAR_allowed_ssh_cidrs: /networking/allowed-ssh-cidrs
+    TF_VAR_project_name: /networking/project-name
+    TF_VAR_environment: /networking/environment
+    TF_VAR_enable_nat_gateway: /networking/enable-nat-gateway
+    TF_VAR_nat_gateway_count: /networking/nat-gateway-count
+    TF_VAR_enable_flow_logs: /networking/enable-flow-logs
+  variables:
+    # Default action if not specified (apply, plan, destroy)
+    TERRAFORM_ACTION: "apply"
+    # Project-specific variables (fallback values if Parameter Store is empty)
+    TF_VAR_aws_region: "us-east-1"
+    TF_VAR_project_name: "mv-tf-infra-networking"
+    TF_VAR_environment: "dev"
+    # Networking configuration (fallback values)
+    TF_VAR_vpc_cidr: "10.0.0.0/16"
+    TF_VAR_public_subnet_count: "1"
+    TF_VAR_private_subnet_count: "1"
+    TF_VAR_enable_nat_gateway: "true"
+    TF_VAR_nat_gateway_count: "1"
+    TF_VAR_enable_flow_logs: "false"
+    # Security configuration (fallback values)
+    TF_VAR_allowed_ssh_cidrs: '["18.206.107.24/29"]'
+
+phases:
+  install:
+    runtime-versions:
+      python: 3.11
+    commands:
+      - echo "🚀 Installing latest Terraform for AWS Networking Infrastructure..."
+      # Get the latest Terraform version dynamically
+      - TERRAFORM_VERSION=$(curl -s https://api.github.com/repos/hashicorp/terraform/releases/latest | grep tag_name | cut -d '"' -f 4 | sed 's/v//')
+      - echo "Installing latest Terraform version: $TERRAFORM_VERSION"
+      - wget https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/terraform_${TERRAFORM_VERSION}_linux_amd64.zip
+      - unzip terraform_${TERRAFORM_VERSION}_linux_amd64.zip
+      - mv terraform /usr/local/bin/
+      - terraform --version
+      - echo "✅ Terraform installation completed"
+
+  pre_build:
+    commands:
+      - echo "🔧 Preparing AWS Networking Infrastructure deployment..."
+      - echo "Verifying AWS credentials..."
+      - aws --version
+      - aws sts get-caller-identity
+      - echo "Current AWS region: $TF_VAR_aws_region"
+      - echo "Project name: $TF_VAR_project_name"
+      - echo "Environment: $TF_VAR_environment"
+      - echo "Terraform action requested: $TERRAFORM_ACTION"
+      - echo ""
+      - echo "🏗️ Network Configuration:"
+      - echo "  VPC CIDR: $TF_VAR_vpc_cidr"
+      - echo "  Public Subnets: $TF_VAR_public_subnet_count"
+      - echo "  Private Subnets: $TF_VAR_private_subnet_count"
+      - echo "  NAT Gateway: $TF_VAR_enable_nat_gateway"
+      - echo "  NAT Gateway Count: $TF_VAR_nat_gateway_count"
+      - echo ""
+      - echo "Initializing Terraform..."
+      - terraform init
+      - echo "✅ Terraform initialized successfully"
+
+  build:
+    commands:
+      - |
+        if [ "$TERRAFORM_ACTION" = "destroy" ]; then
+          echo "🔥 DESTROYING AWS Networking Infrastructure..."
+          echo "⚠️  This will remove VPC, subnets, NAT Gateway, and all networking resources!"
+          echo "Planning destruction..."
+          terraform plan -destroy -out=tfplan-destroy
+          echo "Applying destruction plan..."
+          terraform apply -auto-approve tfplan-destroy
+        elif [ "$TERRAFORM_ACTION" = "plan" ]; then
+          echo "📋 Planning AWS Networking Infrastructure changes (no apply)..."
+          terraform plan -detailed-exitcode
+        else
+          echo "🚀 Deploying AWS Networking Infrastructure..."
+          echo "Planning Terraform changes..."
+          terraform plan -out=tfplan
+          echo ""
+          echo "📊 Plan Summary:"
+          terraform show -json tfplan | jq '.planned_values.root_module.resources[] | select(.type | contains("aws_")) | {name: .name, type: .type}' || echo "Plan details available above"
+          echo ""
+          echo "Applying Terraform changes..."
+          terraform apply -auto-approve tfplan
+        fi
+
+  post_build:
+    commands:
+      - |
+        if [ "$TERRAFORM_ACTION" = "destroy" ]; then
+          echo "💥 AWS Networking Infrastructure destruction completed"
+          echo "All VPC, subnets, NAT Gateway, and networking resources have been removed"
+        elif [ "$TERRAFORM_ACTION" = "plan" ]; then
+          echo "📋 AWS Networking Infrastructure planning completed"
+          echo "Review the plan above before applying changes"
+        else
+          echo "✅ AWS Networking Infrastructure deployment completed successfully!"
+          echo ""
+          echo "🌐 Network Infrastructure Summary:"
+          terraform output -json | jq -r '
+            "VPC ID: " + .vpc_id.value,
+            "VPC CIDR: " + .vpc_cidr_block.value,
+            "Public Subnets: " + (.public_subnet_ids.value | join(", ")),
+            "Private Subnets: " + (.private_subnet_ids.value | join(", ")),
+            "NAT Gateway IPs: " + (.nat_gateway_public_ips.value | join(", ")),
+            "Security Group ID: " + .default_security_group_id.value
+          ' || terraform output
+          echo ""
+          echo "🎯 Next Steps:"
+          echo "1. Your VPC and subnets are ready for VM deployment"
+          echo "2. Use the Security Group ID for your EC2 instances"
+          echo "3. Deploy VMs in private subnets for internet access via NAT Gateway"
+          echo "4. Use public subnets for load balancers or bastion hosts"
+        fi
+
+artifacts:
+  files:
+    - "**/*"
+    - "terraform.tfstate"
+    - "tfplan*"
+  name: aws-networking-infrastructure-$(date +%Y-%m-%d-%H%M%S)
+
+cache:
+  paths:
+    - ".terraform/**/*"
