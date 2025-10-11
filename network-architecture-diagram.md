@@ -4,7 +4,7 @@ Current digram is based on terraform.tfvars.example.. enjoy - MV
 
 ## Architecture Overview
 
-````mermaid
+```mermaid
 graph TB
     Internet["🌐 Internet"]
 
@@ -61,7 +61,9 @@ graph TB
     class IGW,NATGW gateway
     class VM1,LB vm
     class DefSG security
-```## Network Flow Diagram
+```
+
+## Network Flow Diagram
 
 ```mermaid
 sequenceDiagram
@@ -82,11 +84,11 @@ sequenceDiagram
     Internet->>IGW: 7. Inbound request
     IGW->>NAT: 8. Route to Load Balancer (Public Subnet)
     Note over NAT: Load Balancer forwards to VMs
-````
+```
 
 ## Subnet CIDR Allocation
 
-````mermaid
+```mermaid
 graph LR
     VPC["VPC: 10.0.0.0/16<br/>(65,536 IPs)"]
 
@@ -106,7 +108,9 @@ graph LR
     VPC --> PUB2
     VPC --> PRIV2
     VPC --> RES
-```## Current Configuration (Cost-Optimized)
+```
+
+## Current Configuration (Cost-Optimized)
 
 ```mermaid
 graph TB
@@ -131,7 +135,7 @@ graph TB
     classDef costOptimized fill:#fff3c4,stroke:#f57f17,stroke-width:2px
     class ALB,NATA current
     class PubA,PrivA,VMA costOptimized
-````
+```
 
 ## Future High Availability Option
 
@@ -184,7 +188,9 @@ graph LR
     CURRENT --> |"Add redundancy"| HA
     CURRENT --> |"Remove NAT"| MINIMAL
     MINIMAL --> |"Add NAT back"| CURRENT
-```## Security Zones
+```
+
+## Security Zones
 
 ```mermaid
 graph TB
