@@ -56,6 +56,35 @@ Private Subnets (VMs deployed here can access internet via NAT)
    terraform apply
    ```
 
+## Repository Structure
+
+This repository includes:
+
+### **Core Terraform Files**
+
+- `main.tf` - Main infrastructure configuration
+- `variables.tf` - Variable definitions
+- `outputs.tf` - Output values
+- `terraform.tfvars.example` - Example configuration values
+
+### **Configuration Files**
+
+- `terraform.tfvars` - Your actual configuration (excluded from git)
+- `.terraform.lock.hcl` - Terraform dependency lock file
+
+### **Documentation**
+
+- `README.md` - This file
+- `network-architecture-diagram.md` - Network diagrams and architecture
+- `EC2-Instance-Connect-Guide.md` - SSH access setup guide
+
+### **Excluded Files** (see `.gitignore`)
+
+- `*.tfstate*` - Terraform state files (contain sensitive data)
+- `*.tfvars` - Variable files (may contain sensitive data)
+- `.terraform/` - Terraform cache directory
+- AWS credentials and temporary files
+
 ## Configuration Options
 
 ### Required Customizations
@@ -79,14 +108,21 @@ Edit `terraform.tfvars` and update:
 
 1. **SSH Access**: By default, SSH (port 22) includes EC2 Instance Connect support. Current configuration allows access from `18.206.107.24/29` (EC2 Instance Connect) - update `allowed_ssh_cidrs` to include only your IP addresses for better security.
 
-2. **Security Groups**: The default security group includes:
+2. **Sensitive Files**: The `.gitignore` file excludes sensitive files from version control:
+
+   - `*.tfvars` - May contain sensitive configuration data
+   - `*.tfstate*` - Contains complete infrastructure state and sensitive values
+   - AWS credentials and temporary files
+   - Backend configuration files that may contain sensitive endpoints
+
+3. **Security Groups**: The default security group includes:
 
    - SSH (port 22) - customize the allowed CIDRs
    - HTTP (port 80) - open to all
    - HTTPS (port 443) - open to all
    - All outbound traffic - allowed
 
-3. **NAT Gateway**: Provides secure outbound internet access for private subnets without exposing VMs to inbound internet traffic.
+4. **NAT Gateway**: Provides secure outbound internet access for private subnets without exposing VMs to inbound internet traffic.
 
 ## Cost Optimization
 
@@ -148,6 +184,33 @@ terraform destroy
 1. **Permission Errors**: Ensure your AWS credentials have VPC, EC2, and IAM permissions
 2. **CIDR Conflicts**: If you get CIDR conflicts, adjust the `vpc_cidr` variable
 3. **Region Issues**: Ensure your chosen region has at least 2 availability zones
+
+## Support
+
+## File Management
+
+### **Ignored Files for Security**
+
+Several files are excluded from git for security and customization:
+
+- **Terraform state files** (`*.tfstate*`) - contain sensitive infrastructure details
+- **Variable files** (`*.tfvars`) - may contain IP addresses, credentials
+- **Automation scripts** (`*.ignore`) - require customization before use
+
+### **Enabling Automation Features**
+
+To use the full automation capabilities:
+
+```bash
+# Enable all automation features
+for file in *.ignore; do
+    newname=${file%.ignore}
+    cp "$file" "$newname"
+done
+
+# Make scripts executable
+chmod +x setup-parameter-store.sh create-codebuild.sh
+```
 
 ## Support
 
