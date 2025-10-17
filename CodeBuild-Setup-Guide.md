@@ -47,18 +47,20 @@ Your CodeBuild service role needs these permissions for networking resources:
 
 The buildspec includes these configurable variables:
 
-| Variable                      | Default            | Description                            |
-| ----------------------------- | ------------------ | -------------------------------------- |
-| `TERRAFORM_ACTION`            | `apply`            | Action to perform (apply/plan/destroy) |
-| `TF_VAR_aws_region`           | `us-east-1`        | AWS region for deployment              |
-| `TF_VAR_project_name`         | `networking-infra` | Project name for resource naming       |
-| `TF_VAR_environment`          | `dev`              | Environment (dev/staging/prod)         |
-| `TF_VAR_vpc_cidr`             | `10.0.0.0/16`      | VPC CIDR block                         |
-| `TF_VAR_public_subnet_count`  | `2`                | Number of public subnets               |
-| `TF_VAR_private_subnet_count` | `2`                | Number of private subnets              |
-| `TF_VAR_enable_nat_gateway`   | `true`             | Enable NAT Gateway                     |
-| `TF_VAR_nat_gateway_count`    | `1`                | Number of NAT Gateways                 |
-| `TF_VAR_enable_flow_logs`     | `false`            | Enable VPC Flow Logs                   |
+| Variable                      | Default                  | Description                            |
+| ----------------------------- | ------------------------ | -------------------------------------- |
+| `TERRAFORM_ACTION`            | `apply`                  | Action to perform (apply/plan/destroy) |
+| `TF_VAR_aws_region`           | `us-east-1`              | AWS region for deployment              |
+| `TF_VAR_project_name`         | `mv-tf-infra-networking` | Project name for resource naming       |
+| `TF_VAR_environment`          | `dev`                    | Environment (dev/staging/prod)         |
+| `TF_VAR_vpc_cidr`             | `10.0.0.0/16`            | VPC CIDR block                         |
+| `TF_VAR_public_subnet_count`  | `1`                      | Number of public subnets               |
+| `TF_VAR_private_subnet_count` | `1`                      | Number of private subnets              |
+| `TF_VAR_enable_nat_gateway`   | `true`                   | Enable NAT Gateway                     |
+| `TF_VAR_nat_gateway_count`    | `1`                      | Number of NAT Gateways                 |
+| `TF_VAR_enable_flow_logs`     | `false`                  | Enable VPC Flow Logs                   |
+| `TF_VAR_allowed_ssh_cidrs`    | `["18.206.107.24/29"]`   | SSH access CIDR blocks                 |
+| `TF_VAR_additional_tags`      | `{"Owner":"mv",...}`     | Additional resource tags               |
 
 ## 🔧 **Customizing Your Deployment**
 
@@ -85,10 +87,11 @@ TF_VAR_enable_nat_gateway=false
 
 ```bash
 TF_VAR_environment=prod
-TF_VAR_public_subnet_count=3
-TF_VAR_private_subnet_count=3
-TF_VAR_nat_gateway_count=3
+TF_VAR_public_subnet_count=2
+TF_VAR_private_subnet_count=2
+TF_VAR_nat_gateway_count=2
 TF_VAR_enable_flow_logs=true
+TF_VAR_additional_tags='{"Owner":"mv","Department":"engineering","CostCenter":"12345","Environment":"prod"}'
 ```
 
 ## 🎯 **Running Different Operations**
@@ -148,13 +151,14 @@ chmod +x setup-parameter-store.sh
 aws ssm put-parameter --name "/networking/project-name" --value "my-custom-name" --type "String"
 aws ssm put-parameter --name "/networking/allowed-ssh-cidrs" --value "YOUR_IP/32,18.206.107.24/29" --type "StringList"
 aws ssm put-parameter --name "/networking/enable-flow-logs" --value "true" --type "String"
+aws ssm put-parameter --name "/networking/additional-tags" --value '{"Owner":"your-name","Department":"your-dept","CostCenter":"your-cost-center"}' --type "String"
 ```
 
 ## 🔐 **Security Considerations**
 
 ### **SSH Access Configuration:**
 
-The buildspec doesn't set `allowed_ssh_cidrs` by default for security. You should:
+The buildspec includes `allowed_ssh_cidrs` with EC2 Instance Connect support. You can customize it via:
 
 1. **Use Parameter Store** (recommended):
 

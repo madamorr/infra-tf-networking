@@ -10,6 +10,7 @@ env:
     TF_VAR_enable_nat_gateway: /networking/enable-nat-gateway
     TF_VAR_nat_gateway_count: /networking/nat-gateway-count
     TF_VAR_enable_flow_logs: /networking/enable-flow-logs
+    TF_VAR_additional_tags: /networking/additional-tags
   variables:
     # Default action if not specified (apply, plan, destroy)
     TERRAFORM_ACTION: "apply"
@@ -26,6 +27,8 @@ env:
     TF_VAR_enable_flow_logs: "false"
     # Security configuration (fallback values)
     TF_VAR_allowed_ssh_cidrs: '["18.206.107.24/29"]'
+    # Additional tags configuration (fallback values)
+    TF_VAR_additional_tags: '{"Owner":"mv","Department":"engineering","CostCenter":"12345"}'
 
 phases:
   install:

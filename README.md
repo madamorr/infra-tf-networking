@@ -69,15 +69,15 @@ Edit `terraform.tfvars` and update:
 ### Optional Customizations
 
 - `vpc_cidr`: VPC CIDR block (default: 10.0.0.0/16)
-- `public_subnet_count`: Number of public subnets (default: 2)
-- `private_subnet_count`: Number of private subnets (default: 2)
+- `public_subnet_count`: Number of public subnets (default: 1, cost-optimized)
+- `private_subnet_count`: Number of private subnets (default: 1, cost-optimized)
 - `enable_nat_gateway`: Enable NAT Gateway for private subnet internet access (default: true)
 - `nat_gateway_count`: Number of NAT Gateways for HA (default: 1)
 - `enable_flow_logs`: Enable VPC Flow Logs for monitoring (default: false)
 
 ## Security Considerations
 
-1. **SSH Access**: By default, SSH (port 22) is open to all IPs. Update `allowed_ssh_cidrs` to restrict access to your IP addresses only.
+1. **SSH Access**: By default, SSH (port 22) includes EC2 Instance Connect support. Current configuration allows access from `18.206.107.24/29` (EC2 Instance Connect) - update `allowed_ssh_cidrs` to include only your IP addresses for better security.
 
 2. **Security Groups**: The default security group includes:
 
@@ -131,6 +131,8 @@ For production environments:
 
 - Use `public_subnet_count = 2` and `private_subnet_count = 2` (spans multiple AZs)
 - Set `nat_gateway_count = 2` for NAT Gateway redundancy
+- Enable `enable_flow_logs = true` for network monitoring
+- Update `additional_tags` with production-specific values
 - Consider using multiple regions for disaster recovery
 
 ## Cleanup

@@ -136,7 +136,9 @@ aws codebuild create-project \
         {"name":"TF_VAR_private_subnet_count","value":"1","type":"PLAINTEXT"},
         {"name":"TF_VAR_enable_nat_gateway","value":"true","type":"PLAINTEXT"},
         {"name":"TF_VAR_nat_gateway_count","value":"1","type":"PLAINTEXT"},
-        {"name":"TF_VAR_enable_flow_logs","value":"false","type":"PLAINTEXT"}
+        {"name":"TF_VAR_enable_flow_logs","value":"false","type":"PLAINTEXT"},
+        {"name":"TF_VAR_allowed_ssh_cidrs","value":"[\"18.206.107.24/29\"]","type":"PLAINTEXT"},
+        {"name":"TF_VAR_additional_tags","value":"{\"Owner\":\"mv\",\"Department\":\"engineering\",\"CostCenter\":\"12345\"}","type":"PLAINTEXT"}
     ]' \
     --service-role "$CODEBUILD_ROLE_ARN" \
     --timeout-in-minutes=30 \
