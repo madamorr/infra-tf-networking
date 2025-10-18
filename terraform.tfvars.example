@@ -5,7 +5,7 @@
 aws_region = "us-east-1"  # Default region (N. Virginia)
 
 # Project Configuration
-project_name = "my-networking-project"  # Change to your project name
+project_name = "terraform-cicd"  # Change to your project name
 environment  = "dev"                    # dev, staging, prod
 
 # VPC Configuration
