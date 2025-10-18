@@ -13,7 +13,8 @@ crash.*.log
 *.tfvars
 *.tfvars.json
 
-# Ignore override files as they are usually used to override resources locally
+# Ignore override files as they are usually used to override resources locally and so
+# are not checked in
 override.tf
 override.tf.json
 *_override.tf
@@ -29,57 +30,17 @@ override.tf.json
 .terraformrc
 terraform.rc
 
-*.hcl
-
-# Terraform lock file (comment out if you want to commit it)
-# .terraform.lock.hcl
-
-# Terraform variable definition files that may contain sensitive data
-terraform.tfvars
-terraform.tfvars.json
-*.auto.tfvars
-*.auto.tfvars.json
-
-# Terraform backend configuration files (may contain sensitive data)
-backend.tf
-backend.hcl
-*.backend.hcl
-
-# Terraform module cache
-.terraform.d/
-
-# Ignore Mac .DS_Store files
+# MacOS
 .DS_Store
 
-# Ignore IDE files
+# IDE files
 .vscode/
 .idea/
 *.swp
 *.swo
 
-# Ignore AWS credentials
-.aws/
-aws-credentials
+# Terraform lock file (optional - some teams prefer to commit this)
+.terraform.lock.hcl
 
-# Ignore temporary files
-*.tmp
-*.bak
-*~
-
-# Ignore log files
-*.log
-
-# Ignore zip files (often created during build processes)
-*.zip
-
-# Ignore environment-specific files
-.env
-.env.local
-.env.*.local
-
-# CodeBuild artifacts
-artifacts/
-build/
-
-# ignore this file
-.ignore
+# Ignore files 
+*.ignore
