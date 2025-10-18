@@ -2,7 +2,7 @@
 # Copy this file to terraform.tfvars and customize the values as needed
 
 # AWS Configuration
-aws_region = "us-east-1"  # Default region (N. Virginia)
+aws_region = "us-east-1"  # Change to your preferred region
 
 # Project Configuration
 project_name = "terraform-cicd"  # Change to your project name
@@ -12,8 +12,8 @@ environment  = "dev"                    # dev, staging, prod
 vpc_cidr = "10.0.0.0/16"  # Adjust CIDR block as needed
 
 # Subnet Configuration
-public_subnet_count  = 2  # Number of public subnets (recommended: 2 for HA)
-private_subnet_count = 2  # Number of private subnets (recommended: 2 for HA)
+public_subnet_count  = 1  # Number of public subnets (recommended: 2 for HA)
+private_subnet_count = 1  # Number of private subnets (recommended: 2 for HA)
 
 # NAT Gateway Configuration
 enable_nat_gateway  = true  # Set to false if you don't need private subnet internet access
@@ -21,24 +21,10 @@ nat_gateway_count   = 1     # Set to 2 for high availability (more expensive)
 
 # Security Configuration
 allowed_ssh_cidrs = [
-  "YOUR_IP_ADDRESS/32",        # Replace with your actual IP address
-  "18.206.107.24/29",         # EC2 Instance Connect us-east-1 (Primary region)
-  # Optional: Add other regions if you manage instances from multiple regions
-  # "3.16.146.0/29",          # EC2 Instance Connect us-east-2
-  # "13.52.6.112/29",         # EC2 Instance Connect us-west-1
-  # "18.237.140.160/29",      # EC2 Instance Connect us-west-2
-  # "35.183.92.176/29",       # EC2 Instance Connect ca-central-1
-  # "18.202.216.48/29",       # EC2 Instance Connect eu-west-1
-  # "3.8.37.24/29",           # EC2 Instance Connect eu-west-2
-  # "35.180.112.80/29",       # EC2 Instance Connect eu-west-3
-  # "18.184.138.224/29",      # EC2 Instance Connect eu-central-1
-  # "13.209.1.56/29",         # EC2 Instance Connect ap-northeast-2
-  # "3.112.23.0/29",          # EC2 Instance Connect ap-northeast-1
-  # "13.239.158.0/29",        # EC2 Instance Connect ap-southeast-2
-  # "13.250.186.128/29",      # EC2 Instance Connect ap-southeast-1
-  # "10.0.0.0/8",             # Allow from private networks
-  # "172.16.0.0/12",          # Allow from private networks
-  # "192.168.0.0/16"          # Allow from private networks
+  "18.206.107.24/29",  # Replace with your actual IP address
+  # "10.0.0.0/8",        # Allow from private networks
+  # "172.16.0.0/12",     # Allow from private networks
+  # "192.168.0.0/16"     # Allow from private networks
 ]
 
 # Optional Features
@@ -46,7 +32,7 @@ enable_flow_logs = false  # Set to true for network monitoring (additional costs
 
 # Additional Tags
 additional_tags = {
-  "Owner"       = "your-name"
+  "Owner"       = "mv"
   "Department"  = "engineering"
   "CostCenter"  = "12345"
 }
